@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configure Smart Gateways P1 DSMR",
+        "description": "Enter the MQTT topic where your Smart Gateways P1 device publishes DSMR data",
+        "data": {
+          "mqtt_topic": "MQTT Topic"
+        }
+      }
+    },
+    "error": {
+      "empty_topic": "MQTT topic cannot be empty",
+      "invalid_topic": "Invalid MQTT topic format. Please use a valid topic like 'dsmr/data'",
+      "mqtt_not_available": "MQTT integration is not available. Please configure MQTT first."
+    },
+    "abort": {
+      "already_configured": "Only a single configuration of Smart Gateways P1 DSMR is allowed."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure Smart Gateways P1 DSMR Options",
+        "description": "Update the MQTT topic for your Smart Gateways P1 device",
+        "data": {
+          "mqtt_topic": "MQTT Topic"
+        }
+      }
+    },
+    "error": {
+      "empty_topic": "MQTT topic cannot be empty",
+      "invalid_topic": "Invalid MQTT topic format. Please use a valid topic like 'dsmr/data'",
+      "mqtt_not_available": "MQTT integration is not available. Please configure MQTT first."
+    }
+  }
+}

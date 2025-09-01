@@ -1,0 +1,47 @@
+{
+  "dsmr": {
+    "reading": {
+      "electricity_equipment_id": "4530303637303036313934383832343232",
+      "gas_equipment_id": "4730303634303032323230363731363532323",
+      "electricity_tariff": "0002",
+      "electricity_delivered_1": 3669.018,
+      "electricity_delivered_2": 4500.688,
+      "electricity_returned_1": 2404.211,
+      "electricity_returned_2": 5616.813,
+      "reactive_electricity_delivered_1": 0.000,
+      "reactive_electricity_returned_1": 0.000,
+      "reactive_electricity_delivered_2": 0.000,
+      "reactive_electricity_returned_2": 0.000,
+      "electricity_currently_delivered": 0.010,
+      "electricity_currently_returned": 0.000,
+      "phase_currently_delivered_l1": 209,
+      "phase_currently_delivered_l2": 65,
+      "phase_currently_delivered_l3": 0,
+      "phase_currently_returned_l1": 0,
+      "phase_currently_returned_l2": 0,
+      "phase_currently_returned_l3": 264,
+      "phase_voltage_l1": 227.30,
+      "phase_voltage_l2": 227.60,
+      "phase_voltage_l3": 225.50,
+      "phase_power_current_l1": 1.00,
+      "phase_power_current_l2": 1.00,
+      "phase_power_current_l3": 1.00,
+      "electricity_hourly_usage": 0.472,
+      "gas_hourly_usage": 0.000
+    },
+    "consumption": {
+      "gas": {
+        "delivered": 778.016
+      }
+    },
+    "smart_gateways": {
+      "update_available": true,
+      "running_firmware_version": "2025060201",
+      "available_firmware_version": "2025070301",
+      "mac_address": "14_33_5C_2F_03_DC",
+      "ip_address": "192.168.30.86",
+      "wifi_rssi": -47,
+      "startup_time": "2025-07-30T15:42:12Z"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "domain": "smart_gateways_p1_mqtt",
+  "name": "Smart Gateways P1 MQTT",
+  "codeowners": ["@reinos"],
+  "config_flow": true,
+  "dependencies": ["mqtt"],
+  "documentation": "https://github.com/reinos/smartgateways-p1-hacs",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/reinos/smartgateways-p1-hacs/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}
