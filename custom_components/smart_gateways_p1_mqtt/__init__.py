@@ -123,10 +123,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                         sensor_info = generate_sensor_from_topic(topic)
                         if sensor_info:
                             name, path, unit, device_class, state_class, multiplier, mqtt_topic, entity_category = sensor_info
-                            # Create unique_id with smart_gateways prefix to avoid conflicts
+                            # Create unique_id with shorter prefix
                             clean_name = name.lower().replace(' ', '_').replace('-', '_')
-                            unique_id = f"smart_gateways_{clean_name}"
-                            _LOGGER.debug("Creating sensor: name=%s, unique_id=%s", name, unique_id)
+                            unique_id = f"sgw_{clean_name}"
+                            _LOGGER.info("Creating sensor: name=%s, unique_id=%s", name, unique_id)
+                            _LOGGER.info("test")
                             entities.append(
                                 DSMRSensor(
                                     entry.entry_id,

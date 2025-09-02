@@ -24,6 +24,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 class DSMRSensor(SensorEntity):
     """Representation of a DSMR sensor."""
+    
+    _attr_should_poll = False
 
     def __init__(
         self,
@@ -39,12 +41,16 @@ class DSMRSensor(SensorEntity):
         entity_category=None,
     ):
         """Initialize the sensor."""
+        # Set sensor attributes using _attr_ pattern like solar_daytopper
+        self._attr_name = name
+        self._attr_unique_id = unique_id
+        self._attr_native_unit_of_measurement = unit
+        self._attr_device_class = device_class
+        self._attr_state_class = state_class
+        
+        # Keep these for internal use
         self._entry_id = entry_id
-        self._name = name
         self._path = path
-        self._unit = unit
-        self._device_class = device_class
-        self._state_class = state_class
         self._unique_id = unique_id
         self._multiplier = multiplier
         self._mqtt_topic = mqtt_topic
@@ -53,23 +59,19 @@ class DSMRSensor(SensorEntity):
         self._last_valid_state = None
         self._available = False
         
-        # Use has_entity_name to control entity ID generation
-        self._attr_has_entity_name = True
-        
-        # Set object_id directly to ensure entity ID has the correct prefix
-        clean_name = name.lower().replace(' ', '_').replace('-', '_')
-        self._attr_object_id = f"smart_gateways_{clean_name}"
-        _LOGGER.debug("Setting object_id: %s for sensor: %s", self._attr_object_id, name)
+        # Debug logging to see what's happening
+        _LOGGER.info("Sensor init: name=%s, unique_id=%s", name, unique_id)
 
     @property
-    def name(self):
-        """Return the name of the sensor."""
-        return self._name
-
-    @property
-    def unique_id(self):
-        """Return a unique ID."""
-        return self._unique_id
+    def device_info(self):
+        """Return the device information."""
+        return {
+            "identifiers": {(DOMAIN, self._entry_id)},
+            "name": "Smart Gateways P1 MQTT",
+            "manufacturer": "Smart Gateways",
+            "model": "P1 MQTT Reader",
+            "sw_version": "1.0.0",
+        }
 
     @property
     def state(self):
@@ -77,40 +79,14 @@ class DSMRSensor(SensorEntity):
         return self._state
 
     @property
-    def unit_of_measurement(self):
-        """Return the unit of measurement."""
-        return self._unit
-
-    @property
-    def device_class(self):
-        """Return the device class."""
-        return self._device_class
-
-    @property
-    def state_class(self):
-        """Return the state class."""
-        return self._state_class
-
-    @property
-    def entity_category(self):
-        """Return the entity category."""
-        return self._entity_category
-
-    @property
     def available(self):
         """Return True if entity is available."""
         return self._available
 
     @property
-    def device_info(self):
-        """Return device information."""
-        return DeviceInfo(
-            identifiers={(DOMAIN, self._entry_id)},
-            name="Smart Gateways P1 DSMR",
-            manufacturer="Smart Gateways",
-            model="P1 DSMR Reader",
-            sw_version="1.0.0",
-        )
+    def entity_category(self):
+        """Return the entity category."""
+        return self._entity_category
 
     @property
     def extra_state_attributes(self):
@@ -127,6 +103,12 @@ class DSMRSensor(SensorEntity):
 
     async def async_added_to_hass(self):
         """When entity is added to hass."""
+        # FORCE the entity_id to include the prefix - this is the nuclear option
+        if self.registry_entry is None:
+            # The unique_id is sgw_sensor_name, we want entity_id as sensor.sgw_sensor_name
+            self.entity_id = f"sensor.{self._attr_unique_id}"
+            _LOGGER.info("Forced entity_id to: %s", self.entity_id)
+        
         # Register for data updates from this specific topic
         self.async_on_remove(
             async_dispatcher_connect(
@@ -155,7 +137,7 @@ class DSMRSensor(SensorEntity):
                     value = value * self._multiplier
                 
                 # Handle timestamp formatting for timestamp device classes
-                if self._device_class == "timestamp" and isinstance(value, str):
+                if self._attr_device_class == "timestamp" and isinstance(value, str):
                     try:
                         # Try to parse ISO format timestamp
                         dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
@@ -164,14 +146,14 @@ class DSMRSensor(SensorEntity):
                         _LOGGER.debug("Could not parse timestamp: %s", value)
                 
                 # For total_increasing sensors, ensure value never decreases
-                if (self._state_class == "total_increasing" and 
+                if (self._attr_state_class == "total_increasing" and 
                     self._last_valid_state is not None and 
                     isinstance(value, (int, float)) and 
                     isinstance(self._last_valid_state, (int, float)) and 
                     value < self._last_valid_state):
                     _LOGGER.debug(
                         "Ignoring decreasing value for %s: %s < %s", 
-                        self._name, value, self._last_valid_state
+                        self._attr_name, value, self._last_valid_state
                     )
                     value = self._last_valid_state
                 
@@ -181,11 +163,11 @@ class DSMRSensor(SensorEntity):
                 self._available = True
             else:
                 self._available = False
-                _LOGGER.debug("No value found for %s", self._name)
+                _LOGGER.debug("No value found for %s", self._attr_name)
             
             self.async_write_ha_state()
             
         except Exception as err:
-            _LOGGER.error("Error updating sensor %s: %s", self._name, err)
+            _LOGGER.error("Error updating sensor %s: %s", self._attr_name, err)
             self._available = False
             self.async_write_ha_state()
