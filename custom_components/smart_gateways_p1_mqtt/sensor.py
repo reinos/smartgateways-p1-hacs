@@ -2,12 +2,12 @@ import logging
 from datetime import datetime
 
 from homeassistant.components.sensor import SensorEntity
-from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.entity import DeviceInfo, EntityCategory
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, ALL_SENSORS
+from .const import DOMAIN, get_all_sensor_topics
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -17,27 +17,9 @@ async def async_setup_entry(hass, entry, async_add_entities):
     
     mqtt_topic = hass.data[DOMAIN][entry.entry_id]["mqtt_topic"]
     
-    entities = []
-    
-    # Create all DSMR sensors
-    for name, path, unit, device_class, state_class, multiplier in ALL_SENSORS:
-        unique_id = f"{DOMAIN}_{name.lower().replace(' ', '_').replace('-', '_')}"
-        entities.append(
-            DSMRSensor(
-                entry.entry_id,
-                name,
-                path,
-                unit,
-                device_class,
-                state_class,
-                unique_id,
-                multiplier,
-                mqtt_topic,
-            )
-        )
-    
-    _LOGGER.debug("Adding %d DSMR sensors", len(entities))
-    async_add_entities(entities, True)
+    # Always store the add_entities function for later use when MQTT messages arrive
+    hass.data[DOMAIN][entry.entry_id]["add_entities"] = async_add_entities
+    _LOGGER.debug("Sensors will be created when first MQTT messages arrive")
 
 
 class DSMRSensor(SensorEntity):
@@ -54,6 +36,7 @@ class DSMRSensor(SensorEntity):
         unique_id,
         multiplier,
         mqtt_topic,
+        entity_category=None,
     ):
         """Initialize the sensor."""
         self._entry_id = entry_id
@@ -65,9 +48,18 @@ class DSMRSensor(SensorEntity):
         self._unique_id = unique_id
         self._multiplier = multiplier
         self._mqtt_topic = mqtt_topic
+        self._entity_category = entity_category
         self._state = None
         self._last_valid_state = None
         self._available = False
+        
+        # Use has_entity_name to control entity ID generation
+        self._attr_has_entity_name = True
+        
+        # Set object_id directly to ensure entity ID has the correct prefix
+        clean_name = name.lower().replace(' ', '_').replace('-', '_')
+        self._attr_object_id = f"smart_gateways_{clean_name}"
+        _LOGGER.debug("Setting object_id: %s for sensor: %s", self._attr_object_id, name)
 
     @property
     def name(self):
@@ -100,6 +92,11 @@ class DSMRSensor(SensorEntity):
         return self._state_class
 
     @property
+    def entity_category(self):
+        """Return the entity category."""
+        return self._entity_category
+
+    @property
     def available(self):
         """Return True if entity is available."""
         return self._available
@@ -130,27 +127,27 @@ class DSMRSensor(SensorEntity):
 
     async def async_added_to_hass(self):
         """When entity is added to hass."""
-        # Register for data updates
+        # Register for data updates from this specific topic
         self.async_on_remove(
             async_dispatcher_connect(
                 self.hass,
-                f"{DOMAIN}_{self._entry_id}_data_received",
+                f"{DOMAIN}_{self._entry_id}_{self._mqtt_topic}",
                 self._handle_data_update,
             )
         )
         
-        # Load initial data if available
+        # Load initial data if available for this topic
         if self._entry_id in self.hass.data[DOMAIN]:
-            data = self.hass.data[DOMAIN][self._entry_id]["data"]
-            if data:
-                self._handle_data_update(data)
+            sensor_data = self.hass.data[DOMAIN][self._entry_id].get("sensor_data", {})
+            if self._mqtt_topic in sensor_data:
+                self._handle_data_update(sensor_data[self._mqtt_topic])
 
     @callback
     def _handle_data_update(self, data):
-        """Handle data updates from MQTT."""
+        """Handle data updates from MQTT for this specific sensor."""
         try:
-            # Extract value from nested data structure
-            value = self._get_nested_value(data, self._path)
+            # For individual sensor topics, the data IS the value
+            value = data
             
             if value is not None:
                 # Apply multiplier if specified
@@ -184,7 +181,7 @@ class DSMRSensor(SensorEntity):
                 self._available = True
             else:
                 self._available = False
-                _LOGGER.debug("No value found for %s at path %s", self._name, self._path)
+                _LOGGER.debug("No value found for %s", self._name)
             
             self.async_write_ha_state()
             
@@ -192,17 +189,3 @@ class DSMRSensor(SensorEntity):
             _LOGGER.error("Error updating sensor %s: %s", self._name, err)
             self._available = False
             self.async_write_ha_state()
-
-    def _get_nested_value(self, data, path):
-        """Get value from nested dictionary using path list."""
-        if not isinstance(path, list):
-            path = [path]
-        
-        current = data
-        for key in path:
-            if isinstance(current, dict) and key in current:
-                current = current[key]
-            else:
-                return None
-        
-        return current

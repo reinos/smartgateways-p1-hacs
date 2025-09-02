@@ -1,0 +1,27 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configure Smart Gateways P1 DSMR",
+        "description": "This integration will automatically discover DSMR sensors from MQTT data published on topics 'dsmr/reading', 'dsmr/consumption', and 'dsmr/smart_gateways'."
+      }
+    },
+    "error": {
+      "mqtt_not_available": "MQTT integration is not available. Please configure MQTT first."
+    },
+    "abort": {
+      "already_configured": "Only a single configuration of Smart Gateways P1 DSMR is allowed."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure Smart Gateways P1 DSMR Options",
+        "description": "The integration automatically uses MQTT topics 'dsmr/reading', 'dsmr/consumption', and 'dsmr/smart_gateways' for sensor discovery."
+      }
+    },
+    "error": {
+      "mqtt_not_available": "MQTT integration is not available. Please configure MQTT first."
+    }
+  }
+}
